@@ -35,6 +35,8 @@ Confirm the SNS email. (If apply says the Config service linked role exists: `te
 | AWS Config + 5 rules | Records every change; flags public buckets, open SSH, unencrypted databases and volumes, root access keys |
 | Security Hub (AWS best practices standard) | One list of findings and a security score |
 | IAM Access Analyzer | Anything shared outside the account |
+| GuardDuty protection plans | S3, EKS audit logs, RDS logins, EBS malware scanning, Lambda, runtime monitoring |
+| Amazon Inspector | Vulnerability scanning for EC2, ECR images and Lambda, critical findings emailed |
 
 **3. Fake an attack.**
 ```bash
@@ -79,14 +81,17 @@ aws s3api put-bucket-policy --bucket $B --policy "{\"Version\":\"2012-10-17\",\"
 IAM > Access Analyzer > findings: **external access** from account 123456789012. 📸
 *Why it matters:* not every exposure is "public." Cross account sharing is how data quietly leaves, and this catches it.
 
-**10. Wrap up the evidence.** Update the README results with your screenshots and the triage table.
+**10. Vulnerability scanning across the portfolio.** Amazon Inspector is scanning every EC2 server, ECR image and Lambda in the account. If the Systems Manager fleet or the CI/CD project's images are deployed, Inspector > Findings lists their CVEs with a fix version for each. Pick the worst one and add it to `docs/findings-triage.md`: CVE, affected resource, fix (patch through the maintenance window, or rebuild the image on a newer base). 📸
+GuardDuty also now covers S3 data events, EKS audit logs, RDS logins, malware on EBS volumes, Lambda network activity, and **runtime monitoring** inside EKS, ECS and EC2 (GuardDuty > Protection plans). 📸
 
-**11. Clean up.**
+**11. Wrap up the evidence.** Update the README results with your screenshots and the triage table.
+
+**12. Clean up.**
 ```bash
 aws s3 rb s3://$B --force
 terraform destroy
 ```
-Destroy turns off GuardDuty, Security Hub and Config recording, so nothing bills after the trial.
+Destroy turns off GuardDuty, Inspector, Security Hub and Config recording, so nothing keeps billing.
 
 ## Interview talking points
 

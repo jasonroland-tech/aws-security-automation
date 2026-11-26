@@ -11,6 +11,7 @@ How Lakeview Health would know, and how fast it would fix it, if someone exposed
 | Threat detection | GuardDuty with high severity findings emailed through EventBridge and SNS ([`alerts.tf`](infra/alerts.tf)) |
 | Continuous compliance | AWS Config recorder and 5 managed rules; Security Hub AWS Foundational Security Best Practices ([`detection.tf`](infra/detection.tf)) |
 | External access | IAM Access Analyzer finding a cross account bucket share |
+| Vulnerability management | Amazon Inspector on EC2, ECR and Lambda; GuardDuty runtime monitoring and protection plans ([`protection.tf`](infra/protection.tf)) |
 | Serverless automation | EventBridge on CloudTrail S3 events → Lambda (Python 3.12) → fix + alert ([`remediation.tf`](infra/remediation.tf)) |
 | Tested code | 7 unit tests: remediation, exceptions, failed calls ignored, no self triggered loop ([`tests/`](lambda/tests)) |
 | Least privilege | The Lambda can read tags, set Block Public Access and publish one topic. Nothing else |
@@ -24,6 +25,7 @@ How Lakeview Health would know, and how fast it would fix it, if someone exposed
 | Public bucket | Block Public Access restored automatically, alert names the actor | _pending_ |
 | Approved exception | Tagged bucket skipped and logged | _pending_ |
 | Cross account share | Access Analyzer finding | _pending_ |
+| Vulnerabilities | Worst Inspector CVE triaged with a fix | _pending_ |
 | Triage | Top 3 Security Hub findings prioritized ([`docs/findings-triage.md`](docs)) | _pending_ |
 
 ## Run it
