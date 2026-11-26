@@ -1,0 +1,43 @@
+name: security-scan
+# Scans infrastructure code and config for misconfigurations and committed secrets on every push,
+# and publishes findings to the repo's Security tab (GitHub code scanning).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 12 * * 1" # weekly, so new rules catch old code too
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for misconfigurations and secrets
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: CRITICAL,HIGH,MEDIUM
+          format: sarif
+          output: trivy.sarif
+          exit-code: "0" # report, don't block: findings are triaged in the Security tab
+      - name: Publish to GitHub code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+      - name: Fail on committed secrets
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          severity: CRITICAL # real credentials (cloud keys, private keys) block the build
+          exit-code: "1"
+          skip-setup-trivy: true
