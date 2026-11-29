@@ -2,6 +2,8 @@
 
 > **Loom walkthrough:** _link coming soon_
 
+**AWS Lab 7 of the Lakeview Health cloud engineering series.**
+
 How Lakeview Health would know, and how fast it would fix it, if someone exposed patient data. GuardDuty, AWS Config, Security Hub and IAM Access Analyzer detect and score; EventBridge routes high severity findings to a person; and a tested Lambda turns S3 Block Public Access back on within about a minute of a bucket being made public, with a tag based exception process.
 
 ## What this proves
@@ -31,9 +33,26 @@ How Lakeview Health would know, and how fast it would fix it, if someone exposed
 ## Engineering standards
 
 - **Every push:** format and validate checks, tests, and a Trivy scan for misconfigurations and committed secrets, published to the repo's Security tab.
-- **Dependabot** opens weekly pull requests to keep GitHub Actions, Terraform providers, packages and base images current.
+- **Dependabot** opens grouped monthly pull requests to keep GitHub Actions, Terraform providers, packages and base images current.
 - **Changes go through pull requests** with a template (what and why, testing, risk and rollback, security impact) and a CODEOWNERS review.
 
 ## Run it
 
 See [LAB-GUIDE.md](LAB-GUIDE.md).
+
+---
+
+## Lakeview Health cloud engineering series
+
+| # | Project | Focus |
+| --- | --- | --- |
+| 1 | [aws-landing-zone](https://github.com/jasonroland-tech/aws-landing-zone) | Organizations, SCPs, org CloudTrail, Okta sign in |
+| 2 | [aws-app-platform](https://github.com/jasonroland-tech/aws-app-platform) | VPC, ECS Fargate, ALB with WAF, Multi AZ RDS |
+| 3 | [aws-cicd-oidc](https://github.com/jasonroland-tech/aws-cicd-oidc) | GitHub Actions to ECS with OIDC, no stored keys |
+| 4 | [docker-kubernetes-lab](https://github.com/jasonroland-tech/docker-kubernetes-lab) | Docker, Kubernetes, Helm, then EKS |
+| 5 | [aws-ssm-linux-ops](https://github.com/jasonroland-tech/aws-ssm-linux-ops) | Linux and Windows fleet ops with Systems Manager |
+| 6 | [aws-observability-dr](https://github.com/jasonroland-tech/aws-observability-dr) | Alarms, dashboards, backups and restore testing |
+| 7 | **aws-security-automation** (this repo) | GuardDuty, Security Hub, Config, auto remediation |
+| 8 | [aws-cloud-migration](https://github.com/jasonroland-tech/aws-cloud-migration) | Rehost an Azure VM with Application Migration Service |
+
+Identity and access management labs: see the [identity lab series](https://github.com/jasonroland-tech/active-directory-lab#lakeview-health-identity-lab-series).

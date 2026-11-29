@@ -12,7 +12,7 @@
 - [ ] `aws sso login --profile lakeview-dev && export AWS_PROFILE=lakeview-dev`
 - [ ] Python 3.12 for the unit tests.
 
-## Lab 1: Turn on detection and read the score (40 min)
+## Part 1: Turn on detection and read the score (40 min)
 
 **1. Run the remediation tests first.** They mock AWS, so they're free and instant:
 ```bash
@@ -47,7 +47,7 @@ GuardDuty > Findings shows the samples, and because they're **High** severity, y
 **4. Read the score.** Security Hub takes up to a day for the full score; some controls show within an hour. Pick the 3 most important failed controls and write a short triage table in `docs/findings-triage.md`: control, risk in one sentence, fix, owner. 📸 the summary page.
 *Why:* real security work is deciding what matters first, not turning everything red to green.
 
-## Lab 2: A public bucket that fixes itself (40 min)
+## Part 2: A public bucket that fixes itself (40 min)
 
 **5. Make a test bucket and break it the way people do.**
 ```bash
@@ -72,7 +72,7 @@ This time the log says **skipped: approved exception**, and nothing is reverted.
 
 **8. Read the code.** [`remediate_public_bucket.py`](lambda/remediate_public_bucket.py): it ignores failed calls, ignores its own fix so it can't loop, and alerts with who did it. The tests cover each of those.
 
-## Lab 3: Find what's shared, then clean up (35 min)
+## Part 3: Find what's shared, then clean up (35 min)
 
 **9. Access Analyzer.** Make the test bucket readable by another AWS account (any 12 digit ID, it doesn't need to exist):
 ```bash
