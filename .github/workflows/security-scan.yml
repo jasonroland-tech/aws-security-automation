@@ -28,7 +28,7 @@ jobs:
           output: trivy.sarif
           exit-code: "0" # report, don't block: findings are triaged in the Security tab
       - name: Publish to GitHub code scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy.sarif
           category: trivy
