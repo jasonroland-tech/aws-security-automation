@@ -60,6 +60,7 @@ resource "aws_lambda_function" "remediate" {
   environment {
     variables = {
       ALERT_TOPIC_ARN = aws_sns_topic.security.arn
+      AUDIT_TABLE     = aws_dynamodb_table.remediation_log.name
     }
   }
 
@@ -91,4 +92,65 @@ resource "aws_lambda_permission" "eventbridge" {
   function_name = aws_lambda_function.remediate.function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.s3_public_change.arn
+}
+
+# ---------- Audit log in DynamoDB ----------
+# Designed around the two questions people actually ask:
+#   1. "What happened to this bucket?"  -> partition key bucket, sort key timestamp (newest first in one query)
+#   2. "Who keeps opening buckets?"     -> global secondary index on actor + timestamp
+# On demand billing costs nothing when idle; TTL deletes records after a year at no cost.
+resource "aws_dynamodb_table" "remediation_log" {
+  name         = "lakeview-remediation-log"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "bucket"
+  range_key    = "timestamp"
+
+  attribute {
+    name = "bucket"
+    type = "S"
+  }
+
+  attribute {
+    name = "timestamp"
+    type = "S"
+  }
+
+  attribute {
+    name = "actor"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "by-actor"
+    hash_key        = "actor"
+    range_key       = "timestamp"
+    projection_type = "ALL"
+  }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+}
+
+# The function may add records and nothing else: no reads, no updates, no deletes.
+resource "aws_iam_role_policy" "remediate_audit" {
+  name = "write-remediation-log"
+  role = aws_iam_role.remediate.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "dynamodb:PutItem"
+      Resource = aws_dynamodb_table.remediation_log.arn
+    }]
+  })
 }

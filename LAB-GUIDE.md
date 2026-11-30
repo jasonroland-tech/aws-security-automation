@@ -16,7 +16,7 @@
 
 **1. Run the remediation tests first.** They mock AWS, so they're free and instant:
 ```bash
-cd lambda && python3 -m pytest -q tests && cd ..     # 7 passed (needs pytest: pip3 install pytest)
+cd lambda && python3 -m pytest -q tests && cd ..     # 11 passed (needs pytest: pip3 install pytest)
 ```
 
 **2. Apply.**
@@ -70,23 +70,40 @@ aws s3api delete-public-access-block --bucket $B
 This time the log says **skipped: approved exception**, and nothing is reverted. 📸
 *Interview point:* automation without an exception path gets turned off by frustrated teams. The tag is the paper trail; in production, only the security team could set it (an SCP or tag policy).
 
-**8. Read the code.** [`remediate_public_bucket.py`](lambda/remediate_public_bucket.py): it ignores failed calls, ignores its own fix so it can't loop, and alerts with who did it. The tests cover each of those.
+**8. Ask the audit log.** Every decision the function made is also in DynamoDB. The table was designed around two questions, and each is one query:
+```bash
+# "What happened to this bucket?" (partition key = bucket, sorted by time, newest first)
+aws dynamodb query --table-name lakeview-remediation-log \
+  --key-condition-expression "#b = :b" --expression-attribute-names '{"#b":"bucket"}' \
+  --expression-attribute-values "{\":b\":{\"S\":\"$B\"}}" --no-scan-index-forward \
+  --query "Items[].[timestamp.S,action.S,event.S]" --output table
+
+# "Who keeps opening buckets?" (the by-actor index)
+aws dynamodb query --table-name lakeview-remediation-log --index-name by-actor \
+  --key-condition-expression "actor = :a" \
+  --expression-attribute-values "{\":a\":{\"S\":\"$(aws sts get-caller-identity --query Arn --output text)\"}}" \
+  --query "Items[].[timestamp.S,bucket.S,action.S]" --output table
+```
+You should see the **remediated** record from step 6 and the **skipped** one from step 7. 📸
+*Why DynamoDB and not a database server:* the questions are known in advance, so the table is built around them; there's no server to patch, and on demand billing costs nothing while idle. Records expire after a year on their own (TTL), the same idea as an S3 lifecycle rule. If people needed to ask questions nobody planned for, a relational database (RDS) would be the better choice. Pick by access pattern.
+
+**9. Read the code.** [`remediate_public_bucket.py`](lambda/remediate_public_bucket.py): it ignores failed calls, ignores its own fix so it can't loop, alerts with who did it, and writes each decision to the audit table. The tests cover each of those.
 
 ## Part 3: Find what's shared, then clean up (35 min)
 
-**9. Access Analyzer.** Make the test bucket readable by another AWS account (any 12 digit ID, it doesn't need to exist):
+**10. Access Analyzer.** Make the test bucket readable by another AWS account (any 12 digit ID, it doesn't need to exist):
 ```bash
 aws s3api put-bucket-policy --bucket $B --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::123456789012:root\"},\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$B/*\"}]}"
 ```
 IAM > Access Analyzer > findings: **external access** from account 123456789012. 📸
 *Why it matters:* not every exposure is "public." Cross account sharing is how data quietly leaves, and this catches it.
 
-**10. Vulnerability scanning across the portfolio.** Amazon Inspector is scanning every EC2 server, ECR image and Lambda in the account. If the Systems Manager fleet or the CI/CD project's images are deployed, Inspector > Findings lists their CVEs with a fix version for each. Pick the worst one and add it to `docs/findings-triage.md`: CVE, affected resource, fix (patch through the maintenance window, or rebuild the image on a newer base). 📸
+**11. Vulnerability scanning across the portfolio.** Amazon Inspector is scanning every EC2 server, ECR image and Lambda in the account. If the Systems Manager fleet or the CI/CD project's images are deployed, Inspector > Findings lists their CVEs with a fix version for each. Pick the worst one and add it to `docs/findings-triage.md`: CVE, affected resource, fix (patch through the maintenance window, or rebuild the image on a newer base). 📸
 GuardDuty also now covers S3 data events, EKS audit logs, RDS logins, malware on EBS volumes, Lambda network activity, and **runtime monitoring** inside EKS, ECS and EC2 (GuardDuty > Protection plans). 📸
 
-**11. Wrap up the evidence.** Update the README results with your screenshots and the triage table.
+**12. Wrap up the evidence.** Update the README results with your screenshots and the triage table.
 
-**12. Clean up.**
+**13. Clean up.**
 ```bash
 aws s3 rb s3://$B --force
 terraform destroy
@@ -97,4 +114,5 @@ Destroy turns off GuardDuty, Inspector, Security Hub and Config recording, so no
 
 - **"How do you detect threats in AWS?"** GuardDuty for threats, Config for drift from policy, Security Hub to score and centralize, Access Analyzer for external sharing.
 - **"Give me an example of security automation."** EventBridge on the CloudTrail event, Lambda with least privilege, alert naming the actor, an exception tag, tests that prove it doesn't loop.
+- **"When would you pick DynamoDB over RDS?"** When you know the access patterns up front. The audit table answers "what happened to this bucket" and "who did it" in one query each, with no server and near zero idle cost. Unplanned questions and joins call for RDS.
 - **"Production differences?"** Run these organization wide from a delegated admin security account, turn on account level S3 Block Public Access, and send findings to the ticketing system.

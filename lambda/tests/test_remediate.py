@@ -68,3 +68,39 @@ def test_partial_block_is_fixed():
 def test_unrelated_event_is_ignored():
     s3, sns = clients()
     assert r.handler(event("GetObject"), None, s3, sns)["action"] == "ignored"
+
+
+def test_remediation_is_written_to_the_audit_table():
+    s3, sns = clients()
+    ddb = mock.MagicMock()
+    with mock.patch.dict(os.environ, {"AUDIT_TABLE": "lakeview-remediation-log"}):
+        r.handler(event(), None, s3, sns, ddb)
+    ddb.put_item.assert_called_once()
+    item = ddb.put_item.call_args.kwargs["Item"]
+    assert item["bucket"] == {"S": "lakeview-test"}
+    assert item["action"] == {"S": "remediated"}
+    assert "jason" in item["actor"]["S"]
+
+
+def test_approved_exception_is_also_audited():
+    s3, sns = clients(tags=[{"Key": "public-approved", "Value": "true"}])
+    ddb = mock.MagicMock()
+    with mock.patch.dict(os.environ, {"AUDIT_TABLE": "lakeview-remediation-log"}):
+        r.handler(event(), None, s3, sns, ddb)
+    assert ddb.put_item.call_args.kwargs["Item"]["action"] == {"S": "skipped"}
+
+
+def test_ignored_events_are_not_audited():
+    s3, sns = clients()
+    ddb = mock.MagicMock()
+    with mock.patch.dict(os.environ, {"AUDIT_TABLE": "lakeview-remediation-log"}):
+        r.handler(event(error="AccessDenied"), None, s3, sns, ddb)
+    ddb.put_item.assert_not_called()
+
+
+def test_audit_records_expire_after_a_year():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    item = r.audit_item("b", "remediated", "PutBucketPolicy", "arn", now)
+    assert int(item["expires_at"]["N"]) - int(now.timestamp()) == 365 * 86400
+    assert item["timestamp"] == {"S": "2026-12-01T00:00:00Z"}

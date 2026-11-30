@@ -15,8 +15,9 @@ How Lakeview Health would know, and how fast it would fix it, if someone exposed
 | External access | IAM Access Analyzer finding a cross account bucket share |
 | Vulnerability management | Amazon Inspector on EC2, ECR and Lambda; GuardDuty runtime monitoring and protection plans ([`protection.tf`](infra/protection.tf)) |
 | Serverless automation | EventBridge on CloudTrail S3 events → Lambda (Python 3.12) → fix + alert ([`remediation.tf`](infra/remediation.tf)) |
-| Tested code | 7 unit tests: remediation, exceptions, failed calls ignored, no self triggered loop ([`tests/`](lambda/tests)) |
-| Least privilege | The Lambda can read tags, set Block Public Access and publish one topic. Nothing else |
+| Audit trail in DynamoDB | Every decision recorded, keyed by bucket and time, with a by actor index; on demand billing, TTL expiry after a year, point in time recovery |
+| Tested code | 11 unit tests: remediation, exceptions, failed calls ignored, no self triggered loop, audit records ([`tests/`](lambda/tests)) |
+| Least privilege | The Lambda can read tags, set Block Public Access, publish one topic and add records to one table. Nothing else |
 | Governance | `public-approved=true` exception tag instead of turning the control off |
 
 ## Results
@@ -26,6 +27,7 @@ How Lakeview Health would know, and how fast it would fix it, if someone exposed
 | Sample GuardDuty findings | High severity email within minutes | _pending_ |
 | Public bucket | Block Public Access restored automatically, alert names the actor | _pending_ |
 | Approved exception | Tagged bucket skipped and logged | _pending_ |
+| Audit log | DynamoDB queries by bucket and by actor return both decisions | _pending_ |
 | Cross account share | Access Analyzer finding | _pending_ |
 | Vulnerabilities | Worst Inspector CVE triaged with a fix | _pending_ |
 | Triage | Top 3 Security Hub findings prioritized ([`docs/findings-triage.md`](docs)) | _pending_ |
