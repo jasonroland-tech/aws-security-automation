@@ -2,7 +2,7 @@
 
 **Scenario:** An auditor asks Lakeview, "How would you know if someone made a patient data bucket public, and how fast would you fix it?" Today the honest answer is "we wouldn't." You build the answer: threat detection, continuous compliance checks, a security score, alerts to a person, and a Lambda that undoes a public bucket within about a minute, with a documented exception process.
 
-**Three labs, 35 to 45 minutes each. Cost:** GuardDuty and Security Hub are free for the first 30 days in an account; Config costs pennies at this size; Lambda and EventBridge are effectively free. **Destroy when you finish** so the trials don't turn into bills.
+**Three parts, 35 to 45 minutes each. Cost:** GuardDuty and Security Hub are free for the first 30 days in an account; Config costs pennies at this size; Lambda and EventBridge are effectively free. **Destroy when you finish** so the trials don't turn into bills.
 
 📸 = screenshot for the README. Redact account IDs and your email.
 
